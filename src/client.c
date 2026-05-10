@@ -52,7 +52,6 @@ int main(void) {
         return 1;
     }
 
-    // Create a TCP socket
     socket_t client_fd = create_socket();
     if (client_fd < 0) {
         network_cleanup();

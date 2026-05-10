@@ -23,6 +23,8 @@
     #define SOCKET_ERROR_CODE errno
 #endif
 
+int set_nonblocking(socket_t fd);
+
 // initialization
 static inline int network_init(void) {
 #ifdef _WIN32

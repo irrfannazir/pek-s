@@ -3,6 +3,33 @@
 #include "neth.h"
 #include <stdio.h>
 
+#include "neth.h"
+
+#ifdef _WIN32
+
+int set_nonblocking(socket_t fd) {
+
+    u_long mode = 1;
+
+    return ioctlsocket(fd, FIONBIO, &mode);
+}
+
+#else
+
+#include <fcntl.h>
+
+int set_nonblocking(socket_t fd) {
+
+    int flags = fcntl(fd, F_GETFL, 0);
+
+    if (flags < 0)
+        return -1;
+
+    return fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+}
+
+#endif
+
 
 int bind_socket(socket_t sock, int port) {
     struct sockaddr_in server_addr;

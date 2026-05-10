@@ -1,5 +1,11 @@
 This project is not completed.
 
+To compile: 
+Linux:                  bash server.bat
+Windows(Powershell):    ./server.bat
+
+Run gts for server
+Run goTree for clien
 
 TCP Framework
 

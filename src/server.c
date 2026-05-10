@@ -3,30 +3,43 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include "neth.h"
 #include "config.h"
+#include "event_loop.h"
+#include "protocol.h"
 
 
-int send_message(socket_t sock, const char *msg);
-int receive_message(socket_t sock, char *buffer, size_t buf_size);
+typedef struct {
+    socket_t fd;
+    parser_t parser;
+} conn_t;
+
 
 int bind_socket(socket_t sock, int port);
-socket_t accept_client(socket_t server_sock, struct sockaddr_in *client_addr);
 
+socket_t accept_client(socket_t server_sock, struct sockaddr_in *client_addr);
 
 int set_reuseaddr(socket_t sock);
 int start_listening(socket_t sock, int backlog);
-void handle_client(socket_t client_sock, struct sockaddr_in *client_addr);
+int receive_data(socket_t sock, char *buffer, size_t size);
+int send_message(socket_t sock, const char *msg);
 
 
-//for faster restart after crash
+static void on_client_event(ev_loop_t *loop, socket_t fd, uint32_t events, void *userdata);
+static void on_accept(ev_loop_t *loop, socket_t fd, uint32_t events, void *userdata);
+
+
 int set_reuseaddr(socket_t sock) {
+
     int opt = 1;
+
 #ifdef _WIN32
-    if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt)) < 0) {
+    if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt)) < 0)
 #else
-    if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
+    if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
 #endif
+    {
         perror("setsockopt(SO_REUSEADDR) failed");
         return -1;
     }
@@ -41,30 +54,66 @@ int start_listening(socket_t sock, int backlog) {
     return 0;
 }
 
-void handle_client(socket_t client_sock, struct sockaddr_in *client_addr) {
-    char buffer[BUFFER_SIZE];
+static void close_connection(ev_loop_t *loop, conn_t *conn ) {
+    ev_loop_remove(loop, conn->fd);
+    close_socket(conn->fd);
+    free(conn);
+}
 
-    printf("Client connected: %s:%d\n",
-           inet_ntoa(client_addr->sin_addr),
-           ntohs(client_addr->sin_port));
+static void on_client_event(ev_loop_t *loop, socket_t fd, uint32_t events, void *userdata) {
+    (void)fd;
+    (void)events;
 
-    while (1) {
-        /* Receive message from client */
-        int bytes = receive_message(client_sock, buffer, BUFFER_SIZE);
-        if (bytes <= 0) {
-            printf("Client disconnected\n");
-            break;
-        }
+    conn_t *conn = (conn_t *)userdata;
 
-        printf("Received: %s\n", buffer);
+    char buffer[1024];
+    int n = receive_data(conn->fd, buffer, sizeof(buffer));
 
-        /* Send acknowledgment */
-        const char *response = "Message received by server";
-        if (send_message(client_sock, response) != 0) {
-            printf("Failed to send response, closing connection\n");
-            break;
-        }
+    if (n < 0) {
+        printf("client disconnected\n");
+        close_connection(loop, conn);
+        return;
     }
+
+    if (n == 0)
+        return;
+
+    size_t consumed = 0;
+
+    int result = parser_feed( &conn->parser, buffer, n, &consumed );
+    if (result < 0) {
+        printf("protocol error\n");
+        close_connection(loop, conn);
+        return;
+    }
+
+    if (result == 1) {
+        printf("Message: %s\n", conn->parser.payload);
+        send_message(conn->fd, "Message received");
+        parser_init(&conn->parser);
+    }
+}
+
+static void on_accept(ev_loop_t *loop, socket_t fd, uint32_t events, void *userdata) {
+    (void)events;
+    (void)userdata;
+
+    struct sockaddr_in client_addr;
+    socket_t client_fd = accept_client(fd, &client_addr);
+
+    if (client_fd < 0)
+        return;
+
+    set_nonblocking(client_fd);
+
+    printf("Client connected: %s:%d\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
+
+    conn_t *conn = (conn_t *) calloc( 1, sizeof(conn_t) );
+    conn->fd = client_fd;
+
+    parser_init(&conn->parser );
+    ev_loop_add(loop, client_fd, EV_READ, on_client_event, conn);
+
 }
 
 int main(void) {
@@ -101,21 +150,15 @@ int main(void) {
 
     printf("Server listening on port %d...\n", PORT);
 
-    // Main loop
-    while (1) {
-        struct sockaddr_in client_addr;
-        socket_t client_fd = accept_client(server_fd, &client_addr);
-        if (client_fd < 0) {
-            continue;   // Accept failed, but server keeps running
-        }
+    ev_loop_t *loop = ev_loop_create();
 
-        handle_client(client_fd, &client_addr);
+    if (!loop)
+        return 1;
 
-        close_socket(client_fd);
-    }
+    ev_loop_add(loop, server_fd, EV_READ, on_accept, NULL);
+    ev_loop_run(loop);
+    ev_loop_destroy(loop);
 
-    /* This point is never reached design,
-       but we keep it only for cleanup purpose */
     close_socket(server_fd);
     network_cleanup();
     return 0;
