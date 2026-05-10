@@ -1,21 +1,21 @@
 This project is not completed.
 
-To compile: 
-Linux:                  bash server.bat
-Windows(Powershell):    ./server.bat
+*Run the shell commands in server.bat to compile*    
+*Run peks for server   
+Run pek for client*
 
-Run gts for server
-Run goTree for clien
+### Server(now)
+- TCP Framework
+- Recieves multiple threads
 
-TCP Framework
 
-# Message format
+### Message format
 
 [ header ][ payload ]
 
-header:
-  uint32_t length  (payload size)
-  uint16_t type
+header:   
+uint32_t length  (payload size)   
+uint16_t type   
 
 
 # Final Architecture
