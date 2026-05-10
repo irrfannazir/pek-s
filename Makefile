@@ -9,13 +9,13 @@ THREAD_SRC = src/thread/pool.c src/thread/sync.c
 PLUGIN_SRC = src/plugin/loader.c
 
 # Main targets
-all: gts gotree
+all: peks pek
 
-gts:
-	$(CC) $(CFLAGS) $(NET_SRC) $(PROTO_SRC) $(THREAD_SRC) $(PLUGIN_SRC) src/server_main.c -o gts $(LIBS)
+peks:
+	$(CC) $(CFLAGS) $(NET_SRC) $(PROTO_SRC) $(THREAD_SRC) $(PLUGIN_SRC) src/server_main.c -o peks $(LIBS)
 
-gotree:
-	$(CC) $(CFLAGS) $(NET_SRC) $(PROTO_SRC) src/client_main.c -o gotree
+pek:
+	$(CC) $(CFLAGS) $(NET_SRC) $(PROTO_SRC) src/client_main.c -o pek
 
 clean:
-	rm -f gts gotree
+	rm -f peks pek

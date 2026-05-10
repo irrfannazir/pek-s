@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(GoTreeProject C)
+project(PekDeckProject C)
 
 set(CMAKE_C_STANDARD 11)
 if(MSVC)
@@ -27,10 +27,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_SOURCE_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_SOURCE_DIR})
 
-#  (gts)
-add_executable(gts src/server.c ${NET_SRC} ${PROTO_SRC} ${THREAD_SRC} ${PLUGIN_SRC})
-target_link_libraries(gts PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+#  (peks)
+add_executable(peks src/server.c ${NET_SRC} ${PROTO_SRC} ${THREAD_SRC} ${PLUGIN_SRC})
+target_link_libraries(peks PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 
-#  (gotree)
-add_executable(gotree src/client.c ${NET_SRC} ${PROTO_SRC})
-target_link_libraries(gotree PRIVATE Threads::Threads)
+#  (pek)
+add_executable(pek src/client.c ${NET_SRC} ${PROTO_SRC})
+target_link_libraries(pek PRIVATE Threads::Threads)
