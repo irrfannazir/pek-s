@@ -1,5 +1,3 @@
-This project is not completed.
-
 *Run the shell commands in server.bat to compile*    
 *Run peks for server   
 Run pek for client*
